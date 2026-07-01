@@ -3,9 +3,38 @@
 [![CI](https://github.com/PlatformStackPulse/tf-atom-apigateway-stage-aws/actions/workflows/ci.yml/badge.svg)](https://github.com/PlatformStackPulse/tf-atom-apigateway-stage-aws/actions/workflows/ci.yml)
 ![Terraform](https://img.shields.io/badge/terraform-%3E%3D1.6.0-blueviolet)
 
-## Purpose
+Terraform atom that provisions a single AWS API Gateway (REST) **stage** for an existing deployment, with structured JSON access logging and consistent [tf-label](https://github.com/PlatformStackPulse/tf-label) naming/tagging.
 
-Terraform atom: AWS API Gateway Stage - creates a deployment stage.
+## Features
+
+- **API Gateway stage** (`aws_api_gateway_stage`) bound to an existing REST API + deployment.
+- **Access logging** to a CloudWatch Logs destination with a sensible JSON `access_log_format` default (override as needed).
+- **Configurable stage name** (`stage_name`, default `v1`) and optional `description`.
+- **tf-label integration** — namespace/environment/stage/name produce a deterministic `id` and standard tags applied to the stage.
+- **`enabled` toggle** — set `enabled = false` to create no resources (all outputs return `null`), enabling clean conditional composition.
+
+## Usage
+
+```hcl
+module "api_stage" {
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-apigateway-stage-aws.git?ref=v1.0.0"
+
+  # tf-label naming
+  namespace   = "eg"
+  environment = "use1"
+  stage       = "prod"
+  name        = "public-api"
+
+  # required inputs
+  rest_api_id                = aws_api_gateway_rest_api.this.id
+  deployment_id              = aws_api_gateway_deployment.this.id
+  access_log_destination_arn = aws_cloudwatch_log_group.api_access.arn
+
+  # optional
+  stage_name  = "v1"
+  description = "Production stage for the public API"
+}
+```
 
 ## Module Documentation
 
@@ -73,3 +102,22 @@ Terraform atom: AWS API Gateway Stage - creates a deployment stage.
 | <a name="output_id"></a> [id](#output\_id) | ID of the stage |
 | <a name="output_invoke_url"></a> [invoke\_url](#output\_invoke\_url) | URL to invoke the API |
 <!-- END_TF_DOCS -->
+
+## Tests
+
+Unit tests use the Terraform test framework (`.tftest.hcl`) with a **mock AWS provider**, so they run offline with no AWS credentials. They assert on plan-known values — the tf-label `id`, planned resource counts, and the `enabled` flag — and verify the disabled path creates nothing.
+
+```bash
+# Run unit tests (mock provider, no AWS calls)
+terraform init -backend=false
+terraform test -test-directory=tests/unit
+
+# Or via the Makefile
+make test-unit
+```
+
+Integration tests (if present) live under `tests/integration` and require real AWS credentials:
+
+```bash
+terraform test -test-directory=tests/integration
+```
