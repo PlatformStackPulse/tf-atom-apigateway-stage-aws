@@ -23,7 +23,7 @@ Terraform atom that provisions a single AWS API Gateway (REST) **stage** for an 
 
 ```hcl
 module "api_stage" {
-  source = "git::https://github.com/PlatformStackPulse/tf-atom-apigateway-stage-aws.git?ref=v1.0.0"
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-apigateway-stage-aws.git?ref=v1.1.0"
 
   # tf-label naming
   namespace   = "eg"
